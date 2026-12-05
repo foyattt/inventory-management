@@ -11,6 +11,9 @@ export interface AuthUser {
   role: string;
 }
 
+/** Re-export so callers can import session helpers from one place. */
+export { getToken, setToken };
+
 export function isAuthenticated(): boolean {
   return Boolean(getToken());
 }

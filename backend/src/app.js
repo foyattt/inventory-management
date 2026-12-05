@@ -54,9 +54,13 @@ app.use(
   })
 );
 
-// Body parsers
+// Body parsers (UTF-8 JSON/form bodies so Chinese descriptions round-trip)
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
+app.use((req, res, next) => {
+  res.charset = 'utf-8';
+  next();
+});
 
 // HTTP request logger
 if (!env.isProduction) {

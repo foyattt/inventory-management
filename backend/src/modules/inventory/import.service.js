@@ -97,9 +97,9 @@ function rowToProduct(row) {
 
   return {
     rowNumber: row.__row ?? no,
-    internalCode,
-    name,
-    description,
+    internalCode: internalCode ? String(internalCode).normalize('NFC').trim() : '',
+    name: name ? String(name).normalize('NFC').trim() : '',
+    description: description ? String(description).normalize('NFC').trim() : null,
     category,
     unitOfMeasure,
     origin,

@@ -25,7 +25,7 @@ export function ProtectedRoute() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [location.pathname]);
 
   if (status === "checking") {
     return (

@@ -168,9 +168,12 @@ class InventoryController {
   async downloadImportTemplate(req, res, next) {
     try {
       const csv = inventoryImportService.getTemplateCsv();
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename="inventory-import-template.csv"');
-      res.status(200).send(csv);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename="inventory-import-template.csv"'
+      );
+      res.status(200).send(`\uFEFF${csv}`);
     } catch (error) {
       next(error);
     }
