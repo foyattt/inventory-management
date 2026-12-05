@@ -60,7 +60,9 @@ export function GatePassItemsTable({
                       <Package size={14} className="text-slate-500" />
                     </div>
                     <div>
-                      <p className="font-medium text-slate-900">{item.name}</p>
+                      <p className="font-medium text-slate-900 font-cjk" lang="zh-Hans">
+                        {item.name}
+                      </p>
                       <p className="text-xs text-slate-400">
                         Inventory movement
                       </p>

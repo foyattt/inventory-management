@@ -13,6 +13,9 @@ export type BankName =
   | "Hibret"
   | "Zemen";
 
+/** Allocation row type: cash deposit (account + bank) or credit balance. */
+export type AllocationKind = "CASH" | "CREDIT";
+
 export interface PosLineItem {
   productId: string;
   quantity: number;
@@ -21,6 +24,8 @@ export interface PosLineItem {
 }
 
 export interface DepositAllocationInput {
+  /** CASH = bank deposit; CREDIT = put remaining / amount on customer credit */
+  kind: AllocationKind;
   accountName: AccountName;
   bankName: BankName;
   amount: number;
@@ -34,6 +39,8 @@ export interface CreateTransactionPayload {
   gatePassItems: PosLineItem[];
   invoiceItems?: PosLineItem[];
   depositAllocations?: DepositAllocationInput[];
+  /** Amount put on credit (partial payment remainder). Backend creates credit ledger when > 0. */
+  creditAmount?: number;
   notes?: string | null;
 }
 

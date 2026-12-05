@@ -19,10 +19,13 @@ class InventoryService {
 
     const product = await prisma.product.create({
       data: {
-        internalCode,
-        name,
-        description,
-        category,
+        internalCode: String(internalCode).trim(),
+        name: String(name).normalize('NFC').trim(),
+        description:
+          description == null || description === ''
+            ? null
+            : String(description).normalize('NFC').trim(),
+        category: category == null || category === '' ? null : String(category).trim(),
         unitOfMeasure: unitOfMeasure || 'PCS',
       },
     });
@@ -36,9 +39,11 @@ class InventoryService {
     const where = {};
 
     if (search) {
+      const term = String(search).normalize('NFC').trim();
       where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { internalCode: { contains: search, mode: 'insensitive' } },
+        { name: { contains: term, mode: 'insensitive' } },
+        { description: { contains: term, mode: 'insensitive' } },
+        { internalCode: { contains: term, mode: 'insensitive' } },
       ];
     }
 
@@ -160,11 +165,29 @@ class InventoryService {
     const updated = await prisma.product.update({
       where: { id },
       data: {
-        name: data.name,
-        description: data.description,
-        category: data.category,
-        unitOfMeasure: data.unitOfMeasure,
-        isActive: data.isActive,
+        ...(data.name !== undefined
+          ? { name: String(data.name).normalize('NFC').trim() }
+          : {}),
+        ...(data.description !== undefined
+          ? {
+              description:
+                data.description == null || data.description === ''
+                  ? null
+                  : String(data.description).normalize('NFC').trim(),
+            }
+          : {}),
+        ...(data.category !== undefined
+          ? {
+              category:
+                data.category == null || data.category === ''
+                  ? null
+                  : String(data.category).trim(),
+            }
+          : {}),
+        ...(data.unitOfMeasure !== undefined
+          ? { unitOfMeasure: data.unitOfMeasure }
+          : {}),
+        ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
       },
     });
 

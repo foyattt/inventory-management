@@ -1,8 +1,8 @@
 // frontend/src/features/pos/components/PosForm.tsx
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Search } from "lucide-react";
-import { ApiError, api } from "../../../api/client";
+import { Search } from "lucide-react";
+import { api } from "../../../api/client";
 import { createCustomer } from "../../customers/api";
 import {
   createTransaction,
@@ -49,7 +49,6 @@ export function PosForm() {
     totals.gateTotal
   );
 
-  // Auto-load next Gate Pass / FS numbers on mount and after successful save
   const loadNextNumbers = async () => {
     try {
       const res = await getNextNumbers();
@@ -59,7 +58,6 @@ export function PosForm() {
         setNumbersLoaded(true);
       }
     } catch (err) {
-      // Non-fatal: user can still type manually
       console.warn("Could not load next numbers", err);
     }
   };
@@ -106,11 +104,7 @@ export function PosForm() {
       } catch (err) {
         setProducts([]);
         setError(
-          err instanceof ApiError && err.status === 401
-            ? "Sign in to load POS listings."
-            : err instanceof Error
-            ? err.message
-            : "Failed to load inventory"
+          err instanceof Error ? err.message : "Failed to load inventory"
         );
       }
     };
@@ -133,16 +127,11 @@ export function PosForm() {
     return () => window.clearTimeout(t);
   }, [customerSearch, form.customer]);
 
-  /**
-   * Auto-register a new customer when the typed name is not found.
-   * TIN can be added/edited later from the Customers page.
-   */
   const ensureCustomer = async (): Promise<CustomerOption | null> => {
     if (form.customer) return form.customer;
     const name = customerSearch.trim();
     if (!name) return null;
 
-    // Prefer an existing match (case-insensitive)
     const existing = customerOptions.find(
       (c) => c.name.toLowerCase() === name.toLowerCase()
     );
@@ -182,10 +171,11 @@ export function PosForm() {
     setError("");
     setSuccess("");
 
-    // Auto-register customer if only a name was typed
     const customer = await ensureCustomer();
     if (!customer) {
-      setError("Customer is required. Type a name to auto-register or select an existing one.");
+      setError(
+        "Customer is required. Type a name to auto-register or select an existing one."
+      );
       return;
     }
 
@@ -197,18 +187,33 @@ export function PosForm() {
       return;
     }
 
-    // Ensure customerId is current (in case we just registered)
     payload.customerId = customer.id;
 
     if (!stockCheck.isValid) {
       setError(`Insufficient stock: ${stockCheck.messages.join("; ")}`);
       return;
     }
-    if (payload.paymentMethod === "CASH" && !depositCheck.isValid) {
+
+    const cashSum = (payload.depositAllocations || []).reduce(
+      (s, d) => s + Number(d.amount || 0),
+      0
+    );
+    const creditAmt = Number(payload.creditAmount || 0);
+
+    if (payload.paymentMethod === "CASH") {
+      if (cashSum <= 0 && creditAmt <= 0) {
+        setError(
+          "Add at least one cash deposit, or put the balance on credit."
+        );
+        return;
+      }
+         // Invoice total must never exceed Gate Pass total
+    if (Number(totals.invoiceTotal) > Number(totals.gateTotal) + 0.001) {
       setError(
-        `Deposit allocations must equal Gate Pass total (${totals.gateTotal}). Add one or more bank rows so the sum matches.`
+        `Invoice total (${totals.invoiceTotal}) cannot exceed Gate Pass total (${totals.gateTotal}). Reduce invoice quantities.`
       );
       return;
+    }
     }
 
     setSaving(true);
@@ -220,7 +225,6 @@ export function PosForm() {
       clear();
       setCustomerSearch("");
       setCustomerOptions([]);
-      // Load next numbers for the following transaction
       await loadNextNumbers();
     } catch (err) {
       setError(
@@ -231,15 +235,10 @@ export function PosForm() {
     }
   };
 
-  const handleRegisterCustomer = async () => {
-    const name = customerSearch.trim();
-    if (!name) {
-      setError("Type a customer name first.");
-      return;
-    }
-    setError("");
-    await ensureCustomer();
-  };
+  const showDeposits =
+    form.paymentMethod === "CASH" ||
+    form.paymentMethod === "CREDIT" ||
+    form.depositAllocations.length > 0;
 
   return (
     <div className="flex-1 flex overflow-hidden">
@@ -252,18 +251,13 @@ export function PosForm() {
             </h1>
             <p className="text-sm text-slate-500 mt-1">
               Record stock movement and invoice values independently under one
-              transaction. Multiple bank deposits are supported for Cash.
+              transaction. Partial cash + credit is supported.
             </p>
           </div>
 
           {error && (
             <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
               {error}
-            </div>
-          )}
-          {success && (
-            <div className="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
-              {success}
             </div>
           )}
 
@@ -279,8 +273,9 @@ export function PosForm() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search inventory by product, part number, or SKU..."
-              className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+              placeholder="Search inventory by Chinese description, English description, or part number..."
+              lang="zh-Hans"
+              className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-cjk"
             />
           </div>
 
@@ -315,33 +310,18 @@ export function PosForm() {
               label="Total Invoice Sales Value"
             />
           </div>
-
-          {/* Deposit Allocations removed from left column */}
-
-          <div className="bg-slate-900 text-white rounded-xl px-5 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-xs">
-                ✓
-              </span>
-              Only Gate Pass Items deduct stock · Deposit total must match Gate
-              Pass total
-            </div>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleSave}
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg text-sm font-medium flex items-center gap-2"
-            >
-              {saving ? "Saving…" : "Save transaction"}{" "}
-              <ArrowRight size={16} />
-            </button>
-          </div>
         </main>
       </div>
 
-      {/* RIGHT – Transaction summary + Deposit Allocations below */}
-      <aside className="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden">
+      {/* RIGHT – Manual entry (widened) */}
+      <aside className="w-96 bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden">
         <div className="flex-1 overflow-y-auto">
+          {success && (
+            <div className="mx-5 mt-4 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
+              {success}
+            </div>
+          )}
+
           <TransactionHeader
             gatePassNo={form.gatePassNo}
             fsNo={form.fsNo}
@@ -363,7 +343,7 @@ export function PosForm() {
             onPaymentMethodChange={(v) => {
               setField("paymentMethod", v);
               if (v === "CASH" && form.depositAllocations.length === 0) {
-                addDeposit();
+                addDeposit("CASH");
               }
             }}
             onClear={() => {
@@ -376,8 +356,7 @@ export function PosForm() {
             onRegisterCustomer={ensureCustomer}
           />
 
-          {/* Cash Deposit Allocations – directly below transaction fields */}
-          {form.paymentMethod === "CASH" && (
+          {showDeposits && (
             <div className="border-t border-slate-100 p-5">
               <DepositAllocations
                 allocations={form.depositAllocations}
@@ -388,6 +367,18 @@ export function PosForm() {
               />
             </div>
           )}
+
+          {/* Single Save Transaction button directly below Deposit Allocation */}
+          <div className="border-t border-slate-100 p-5">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleSave}
+              className="w-full px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg text-sm font-medium text-white"
+            >
+              {saving ? "Saving…" : "Save Transaction"}
+            </button>
+          </div>
         </div>
       </aside>
     </div>

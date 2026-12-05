@@ -43,6 +43,20 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     : await response.text();
 
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      !path.startsWith("/auth/login") &&
+      !path.startsWith("/auth/register")
+    ) {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem("stockwise_user");
+      if (window.location.pathname !== "/login") {
+        const from = encodeURIComponent(
+          `${window.location.pathname}${window.location.search}`
+        );
+        window.location.assign(`/login?from=${from}`);
+      }
+    }
     const message =
       typeof payload === "object" && payload && "message" in payload
         ? String(payload.message)

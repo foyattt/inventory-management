@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { formatMoney, ApiError } from "../api/client";
+import { HeaderSession } from "../components/auth/HeaderSession";
 import {
   getCustomers,
   getCustomerById,
@@ -183,6 +184,7 @@ export default function CustomersPage() {
             <span className="text-slate-900 font-medium">Customer</span>
           </div>
           <div className="flex items-center gap-4">
+            <HeaderSession />
             <button className="relative p-2 text-slate-500 hover:text-slate-700">
               <Bell size={18} />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />

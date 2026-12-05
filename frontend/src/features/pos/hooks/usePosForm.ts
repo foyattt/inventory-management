@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { moneyAdd, moneyMul, moneyTax } from "../../../utils/money";
 import type {
   AccountName,
+  AllocationKind,
   BankName,
   CreateTransactionPayload,
   CustomerOption,
@@ -33,6 +34,15 @@ const initialState: PosFormState = {
   depositAllocations: [],
   notes: "",
 };
+
+function defaultRow(kind: AllocationKind = "CASH"): DepositAllocationInput {
+  return {
+    kind,
+    accountName: "Zesino" as AccountName,
+    bankName: "CBE" as BankName,
+    amount: 0,
+  };
+}
 
 export function usePosForm(initialProducts: PosProduct[] = []) {
   const [form, setForm] = useState<PosFormState>({
@@ -96,17 +106,10 @@ export function usePosForm(initialProducts: PosProduct[] = []) {
     []
   );
 
-  const addDeposit = useCallback(() => {
+  const addDeposit = useCallback((kind: AllocationKind = "CASH") => {
     setForm((prev) => ({
       ...prev,
-      depositAllocations: [
-        ...prev.depositAllocations,
-        {
-          accountName: "Zesino" as AccountName,
-          bankName: "CBE" as BankName,
-          amount: 0,
-        },
-      ],
+      depositAllocations: [...prev.depositAllocations, defaultRow(kind)],
     }));
   }, []);
 
@@ -190,24 +193,66 @@ export function usePosForm(initialProducts: PosProduct[] = []) {
         unitPrice: i.price,
       }));
 
+    const cashRows = form.depositAllocations.filter(
+      (d) => d.kind !== "CREDIT" && d.amount > 0
+    );
+    const creditRows = form.depositAllocations.filter(
+      (d) => d.kind === "CREDIT" && d.amount > 0
+    );
+    const cashSum = cashRows.reduce((s, d) => s + Number(d.amount || 0), 0);
+    const explicitCredit = creditRows.reduce(
+      (s, d) => s + Number(d.amount || 0),
+      0
+    );
+    const gateTotalNum = Number(totals.gateTotal);
+
+    let creditAmount = explicitCredit;
+    if (cashSum > 0 && cashSum + explicitCredit < gateTotalNum - 0.001) {
+      if (explicitCredit === 0) {
+        creditAmount = Number((gateTotalNum - cashSum).toFixed(2));
+      } else {
+        creditAmount = Number(
+          (explicitCredit + (gateTotalNum - cashSum - explicitCredit)).toFixed(
+            2
+          )
+        );
+      }
+    }
+
+    let paymentMethod: PaymentMethod = form.paymentMethod;
+    if (cashSum > 0 && creditAmount > 0) {
+      paymentMethod = "CASH";
+    } else if (cashSum > 0 && creditAmount === 0) {
+      paymentMethod = "CASH";
+    } else if (creditAmount > 0 || form.paymentMethod === "CREDIT") {
+      paymentMethod = "CREDIT";
+    }
+
     const payload: CreateTransactionPayload = {
       gatePassNo: form.gatePassNo.trim(),
       fsNo: form.fsNo.trim(),
       customerId: form.customer.id,
-      paymentMethod: form.paymentMethod,
+      paymentMethod,
       gatePassItems,
       invoiceItems,
       notes: form.notes || null,
     };
 
-    if (form.paymentMethod === "CASH") {
-      payload.depositAllocations = form.depositAllocations.filter(
-        (d) => d.amount > 0
-      );
+    if (cashSum > 0) {
+      payload.depositAllocations = cashRows.map((d) => ({
+        kind: "CASH" as const,
+        accountName: d.accountName,
+        bankName: d.bankName,
+        amount: d.amount,
+      }));
+    }
+
+    if (creditAmount > 0) {
+      payload.creditAmount = creditAmount;
     }
 
     return payload;
-  }, [form]);
+  }, [form, totals.gateTotal]);
 
   return {
     form,

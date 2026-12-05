@@ -15,7 +15,8 @@ import {
   AlertTriangle,
   Pencil,
 } from "lucide-react";
-import { ApiError, api, formatMoney } from "../api/client";
+import { api, formatMoney } from "../api/client";
+import { HeaderSession } from "../components/auth/HeaderSession";
 
 interface CreditRow {
   id: string;
@@ -110,11 +111,7 @@ export default function CreditPage() {
         setPagination(result.pagination);
       } catch (err) {
         setAccounts([]);
-        if (err instanceof ApiError && err.status === 401) {
-          setError("Sign in to load credit listings.");
-        } else {
-          setError(err instanceof Error ? err.message : "Failed to load credit");
-        }
+        setError(err instanceof Error ? err.message : "Failed to load credit");
       } finally {
         setLoading(false);
       }
@@ -161,7 +158,7 @@ export default function CreditPage() {
             ZeSino <span className="mx-1">/</span> <span className="text-slate-900 font-medium">Credit</span>
           </div>
           <div className="flex items-center gap-4">
-            <Link to="/login" className="text-sm text-blue-600">Sign in</Link>
+            <HeaderSession />
             <button className="relative p-2 text-slate-500 hover:text-slate-700">
               <Bell size={18} />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
@@ -184,7 +181,7 @@ export default function CreditPage() {
 
           {error && (
             <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl px-4 py-3">
-              {error} {error.includes("Sign in") && <Link to="/login" className="underline font-medium">Go to login</Link>}
+              {error}
             </div>
           )}
 

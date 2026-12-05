@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { PosForm } from "../features/pos/components/PosForm";
+import { HeaderSession } from "../components/auth/HeaderSession";
 
 function NavItem({
   to,
@@ -95,16 +96,20 @@ export default function PosPage() {
             <span className="text-slate-900 font-medium">Point of Sale</span>
           </div>
           <div className="flex items-center gap-4">
-            <Link to="/login" className="text-sm text-blue-600 hover:text-blue-700">
-              Sign in
-            </Link>
+            <HeaderSession />
             <button className="relative p-2 text-slate-500 hover:text-slate-700">
               <Bell size={18} />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />
             </button>
             <div className="flex items-center gap-2 text-sm text-slate-600">
               <Calendar size={16} />
-              <span>{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</span>
+              <span>
+                {new Date().toLocaleDateString(undefined, {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "short",
+                })}
+              </span>
             </div>
           </div>
         </header>
