@@ -1,3 +1,15 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC",
+      "Source Han Sans SC", sans-serif;
+  }
+}
+
+.font-cjk {
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC",
+    "Source Han Sans SC", "Segoe UI", sans-serif;
+}

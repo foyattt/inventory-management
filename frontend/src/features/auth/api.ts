@@ -1,7 +1,7 @@
 // frontend/src/features/auth/api.ts
 
 import { api, setToken } from "../../api/client";
-import type { AuthUser } from "../../lib/auth";
+import { setStoredUser, type AuthUser } from "../../lib/auth";
 
 export async function login(email: string, password: string) {
   const res = await api<{
@@ -13,6 +13,9 @@ export async function login(email: string, password: string) {
     body: JSON.stringify({ email, password }),
   });
   setToken(res.data.token);
+  if (res.data.user) {
+    setStoredUser(res.data.user);
+  }
   return res.data;
 }
 

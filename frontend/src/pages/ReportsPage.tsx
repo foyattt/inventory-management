@@ -16,7 +16,8 @@ import {
   ArrowRight,
   HelpCircle,
 } from "lucide-react";
-import { ApiError, api, formatMoney } from "../api/client";
+import { api, formatMoney } from "../api/client";
+import { HeaderSession } from "../components/auth/HeaderSession";
 
 interface DashboardData {
   metrics: {
@@ -100,11 +101,7 @@ export default function ReportsPage() {
       setData(res.data);
     } catch (err) {
       setData(null);
-      if (err instanceof ApiError && err.status === 401) {
-        setError("Sign in to load live reports.");
-      } else {
-        setError(err instanceof Error ? err.message : "Failed to load reports");
-      }
+      setError(err instanceof Error ? err.message : "Failed to load reports");
     } finally {
       setLoading(false);
     }
@@ -208,9 +205,7 @@ export default function ReportsPage() {
             <span className="text-slate-900 font-medium">Reports</span>
           </div>
           <div className="flex items-center gap-4">
-            <Link to="/login" className="text-sm text-blue-600 hover:text-blue-700">
-              Sign in
-            </Link>
+            <HeaderSession />
             <button className="relative p-2 text-slate-500 hover:text-slate-700">
               <Bell size={18} />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />
@@ -258,12 +253,7 @@ export default function ReportsPage() {
 
           {error && (
             <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl px-4 py-3">
-              {error}{" "}
-              {error.includes("Sign in") && (
-                <Link to="/login" className="underline font-medium">
-                  Go to login
-                </Link>
-              )}
+              {error}
             </div>
           )}
 
@@ -364,7 +354,10 @@ export default function ReportsPage() {
                   <div key={item.id} className="flex items-center gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <p className="text-sm font-medium text-slate-900 truncate">
+                        <p
+                          className="text-sm font-medium text-slate-900 truncate font-cjk"
+                          lang="zh-Hans"
+                        >
                           {item.name}
                         </p>
                         <span className="text-xs text-slate-500 whitespace-nowrap">

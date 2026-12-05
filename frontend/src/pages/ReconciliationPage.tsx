@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Clock,
 } from "lucide-react";
+import { HeaderSession } from "../components/auth/HeaderSession";
 
 export default function ReconciliationPage() {
   return (
@@ -67,6 +68,7 @@ export default function ReconciliationPage() {
             <span className="text-slate-900 font-medium">Reconciliation</span>
           </div>
           <div className="flex items-center gap-4">
+            <HeaderSession />
             <button className="relative p-2 text-slate-500 hover:text-slate-700">
               <Bell size={18} />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>

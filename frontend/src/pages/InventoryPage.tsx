@@ -14,12 +14,14 @@ import {
   Search,
   Download,
   Pencil,
+  SquarePen,
   HelpCircle,
   ArrowRight,
   Filter,
   X,
 } from "lucide-react";
 import { ApiError, api, formatMoney, getToken } from "../api/client";
+import { HeaderSession } from "../components/auth/HeaderSession";
 
 interface ProductRow {
   id: string;
@@ -102,7 +104,11 @@ export default function InventoryPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isQtyModalOpen, setIsQtyModalOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<ProductRow | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
   const [qtyDelta, setQtyDelta] = useState("");
   const [qtyReason, setQtyReason] = useState("Manual stock addition");
   const [savingQty, setSavingQty] = useState(false);
@@ -271,8 +277,8 @@ export default function InventoryPage() {
         method: "POST",
         body: JSON.stringify({
           internalCode: newCode.trim(),
-          name: newName.trim(),
-          description: newDescription.trim() || null,
+          name: newName.trim().normalize("NFC"),
+          description: newDescription.trim().normalize("NFC") || null,
           category: newCategory.trim() || null,
           unitOfMeasure: "PCS",
         }),
@@ -301,6 +307,39 @@ export default function InventoryPage() {
       setError(err instanceof Error ? err.message : "Failed to create product");
     } finally {
       setSavingProduct(false);
+    }
+  };
+
+  const openDetailsEditor = (product: ProductRow) => {
+    setEditProduct(product);
+    setEditName(product.name);
+    setEditDescription(product.description ?? "");
+    setIsEditOpen(true);
+  };
+
+  const handleUpdateProduct = async () => {
+    if (!editProduct) return;
+    if (!editName.trim()) {
+      setError("Chinese Description is required.");
+      return;
+    }
+    setSavingEdit(true);
+    setError("");
+    try {
+      await api(`/inventory/products/${editProduct.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          name: editName.trim().normalize("NFC"),
+          description: editDescription.trim().normalize("NFC") || null,
+        }),
+      });
+      setIsEditOpen(false);
+      setEditProduct(null);
+      await loadProducts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update product");
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -411,6 +450,7 @@ export default function InventoryPage() {
             <span className="text-slate-900 font-medium">Inventory</span>
           </div>
           <div className="flex items-center gap-4">
+            <HeaderSession />
             <button className="relative p-2 text-slate-500 hover:text-slate-700">
               <Bell size={18} />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />
@@ -474,8 +514,9 @@ export default function InventoryPage() {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Search part number or description…"
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  placeholder="Search part number, Chinese, or English description…"
+                  lang="zh-Hans"
+                  className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg font-cjk"
                 />
               </div>
               <div className="flex flex-wrap gap-2">
@@ -568,10 +609,13 @@ export default function InventoryPage() {
                         <td className="px-5 py-3 font-mono text-xs">
                           {p.internalCode}
                         </td>
-                        <td className="px-5 py-3 font-medium text-slate-900">
+                        <td
+                          className="px-5 py-3 font-medium text-slate-900 font-cjk break-words"
+                          lang="zh-Hans"
+                        >
                           {p.name}
                         </td>
-                        <td className="px-5 py-3 text-slate-600">
+                        <td className="px-5 py-3 text-slate-600 break-words">
                           {p.description || "—"}
                         </td>
                         <td className="px-5 py-3 font-medium">{p.stock}</td>
@@ -590,6 +634,13 @@ export default function InventoryPage() {
                           </span>
                         </td>
                         <td className="px-5 py-3 text-right">
+                          <button
+                            onClick={() => openDetailsEditor(p)}
+                            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg"
+                            title="Edit descriptions"
+                          >
+                            <SquarePen size={16} />
+                          </button>
                           <button
                             onClick={() => openQtyEditor(p)}
                             className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg"
@@ -659,8 +710,9 @@ export default function InventoryPage() {
                 <input
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
-                  placeholder="Chinese description"
+                  lang="zh-Hans"
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm font-cjk"
+                  placeholder="中文描述 / Chinese description"
                 />
               </div>
               <div>
@@ -813,6 +865,62 @@ export default function InventoryPage() {
         </div>
       )}
 
+      {isEditOpen && editProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+            <h2 className="text-lg font-semibold text-slate-900 mb-1">
+              Edit product
+            </h2>
+            <p className="text-sm text-slate-500 mb-4">
+              {editProduct.internalCode}
+            </p>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm text-slate-600 mb-1">
+                  Chinese Description *
+                </label>
+                <input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  lang="zh-Hans"
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm font-cjk"
+                />
+              </div>
+              <div>
+                <label className="block text-sm text-slate-600 mb-1">
+                  English Description
+                </label>
+                <input
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditOpen(false);
+                  setEditProduct(null);
+                }}
+                className="px-4 py-2 text-sm border border-slate-200 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={handleUpdateProduct}
+                className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg disabled:opacity-60"
+              >
+                {savingEdit ? "Saving…" : "Save"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Quantity add modal (add only) */}
       {isQtyModalOpen && editProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -821,8 +929,10 @@ export default function InventoryPage() {
               Add stock
             </h2>
             <p className="text-sm text-slate-500 mb-4">
-              {editProduct.name} ({editProduct.internalCode}) · Current stock:{" "}
-              {editProduct.stock}
+              <span lang="zh-Hans" className="font-cjk">
+                {editProduct.name}
+              </span>{" "}
+              ({editProduct.internalCode}) · Current stock: {editProduct.stock}
             </p>
             <div className="space-y-3">
               <div>

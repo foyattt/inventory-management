@@ -6,6 +6,7 @@ import ReconciliationPage from "./pages/ReconciliationPage";
 import CreditPage from "./pages/CreditPage";
 import CustomersPage from "./pages/CustomersPage";
 import LoginPage from "./pages/LoginPage";
+import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 
 const router = createBrowserRouter([
   {
@@ -13,28 +14,33 @@ const router = createBrowserRouter([
     element: <LoginPage />,
   },
   {
-    path: "/",
-    element: <ReportsPage />,
-  },
-  {
-    path: "/inventory",
-    element: <InventoryPage />,
-  },
-  {
-    path: "/pos",
-    element: <PosPage />,
-  },
-  {
-    path: "/reconciliation",
-    element: <ReconciliationPage />,
-  },
-  {
-    path: "/credit",
-    element: <CreditPage />,
-  },
-  {
-    path: "/customer",
-    element: <CustomersPage />,
+    element: <ProtectedRoute />,
+    children: [
+      {
+        path: "/",
+        element: <ReportsPage />,
+      },
+      {
+        path: "/inventory",
+        element: <InventoryPage />,
+      },
+      {
+        path: "/pos",
+        element: <PosPage />,
+      },
+      {
+        path: "/reconciliation",
+        element: <ReconciliationPage />,
+      },
+      {
+        path: "/credit",
+        element: <CreditPage />,
+      },
+      {
+        path: "/customer",
+        element: <CustomersPage />,
+      },
+    ],
   },
 ]);
 
