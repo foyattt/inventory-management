@@ -12,22 +12,36 @@ export interface ReconciliationReview {
     id: string;
     gatePassNo: string;
     fsNo: string;
+    gatePassTotal?: string;
+    invoiceTotal?: string;
     customer?: { name: string };
   };
 }
 
 export interface ComparisonResult {
-  saleTransactionId: string;
+  saleTransactionId?: string;
   status: string;
   differences: {
     quantityMismatches: Array<Record<string, unknown>>;
     priceMismatches: Array<Record<string, unknown>>;
     missingInInvoice: Array<Record<string, unknown>>;
     missingInGatePass: Array<Record<string, unknown>>;
+    totals?: Record<string, unknown>;
+    summary?: {
+      hasExpectedVariance?: boolean;
+      hasErrors?: boolean;
+      explanation?: string | null;
+    };
+    payment?: {
+      method?: string;
+      cashDeposited?: string;
+      creditOutstanding?: string;
+    };
     taxOrTotalMismatch?: Record<string, unknown> | null;
   };
   gatePassTotals?: Record<string, unknown>;
   invoiceTotals?: Record<string, unknown>;
+  transaction?: Record<string, unknown>;
 }
 
 export async function getReviews(params: {

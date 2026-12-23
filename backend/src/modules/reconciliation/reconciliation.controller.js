@@ -17,15 +17,21 @@ class ReconciliationController {
 
   async reviewTransaction(req, res, next) {
     try {
-      const review = await reconciliationService.createOrUpdateReview(
+      const notes = req.body?.notes ?? null;
+      const overrideStatus = req.body?.status ?? null;
+
+      const result = await reconciliationService.createOrUpdateReview(
         req.params.id,
-        req.body.notes,
-        req.user.id
+        notes,
+        req.user.id,
+        overrideStatus
       );
+
       res.status(200).json({
         success: true,
         message: 'Reconciliation review saved',
-        data: review,
+        data: result.review,
+        comparison: result.comparison,
       });
     } catch (error) {
       next(error);
